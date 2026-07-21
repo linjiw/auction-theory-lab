@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="An interactive, visual introduction to auction theory, bidding strategies, revenue equivalence, and the winner's curse."
+    />
+    <meta name="theme-color" content="#f3f5f1" />
+    <title>Auction Lab | Auction theory, made visible</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#simulator" aria-label="Auction Lab home">
+        <span class="brand-mark"><i data-lucide="gavel"></i></span>
+        <span>
+          <strong>Auction Lab</strong>
+          <small>Interactive microeconomics</small>
+        </span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="#simulator">Simulator</a>
+        <a href="#compare">Compare</a>
+        <a href="#common-value">Winner's curse</a>
+      </nav>
+      <a
+        class="icon-button"
+        id="github-link"
+        href="https://github.com/linjiw/auction-theory-lab"
+        aria-label="View source on GitHub"
+        title="View source on GitHub"
+      >
+        <i data-lucide="github"></i>
+      </a>
+    </header>
+
+    <main>
+      <section class="masthead" id="simulator">
+        <div>
+          <p class="kicker">A visual game of incentives</p>
+          <h1>Auction Lab</h1>
+          <p class="lede">
+            Change the rules, watch rational bids move, and connect each
+            outcome to the equation underneath it.
+          </p>
+        </div>
+        <div class="model-badge">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>
+            <strong>Benchmark model</strong>
+            <small>Independent private values, risk-neutral bidders</small>
+          </span>
+        </div>
+      </section>
+
+      <section class="lab-shell" aria-label="Interactive auction simulator">
+        <aside class="control-panel">
+          <div class="panel-heading">
+            <span>Rules</span>
+            <button
+              class="icon-button compact"
+              id="reset-button"
+              type="button"
+              aria-label="Reset simulator"
+              title="Reset simulator"
+            >
+              <i data-lucide="rotate-ccw"></i>
+            </button>
+          </div>
+
+          <fieldset class="control-group">
+            <legend>Auction format</legend>
+            <div class="format-tabs" id="format-tabs">
+              <button type="button" data-format="first">First-price</button>
+              <button type="button" data-format="second">Second-price</button>
+              <button type="button" data-format="english">English</button>
+              <button type="button" data-format="dutch">Dutch</button>
+            </div>
+          </fieldset>
+
+          <div class="control-group">
+            <label for="distribution">Value distribution</label>
+            <select id="distribution">
+              <option value="uniform">Uniform</option>
+              <option value="high">More high values</option>
+              <option value="low">More low values</option>
+            </select>
+          </div>
+
+          <div class="control-group inline-control">
+            <div>
+              <span class="control-label">Bidders</span>
+              <small>Competition</small>
+            </div>
+            <div class="stepper" aria-label="Number of bidders">
+              <button
+                id="remove-bidder"
+                type="button"
+                aria-label="Remove bidder"
+                title="Remove bidder"
+              >
+                <i data-lucide="minus"></i>
+              </button>
+              <output id="bidder-count">4</output>
+              <button
+                id="add-bidder"
+                type="button"
+                aria-label="Add bidder"
+                title="Add bidder"
+              >
+                <i data-lucide="plus"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="label-row">
+              <label for="reserve-slider">Reserve price</label>
+              <output id="reserve-output">$0</output>
+            </div>
+            <input
+              id="reserve-slider"
+              type="range"
+              min="0"
+              max="80"
+              step="5"
+              value="0"
+            />
+            <div class="range-ends"><span>$0</span><span>$80</span></div>
+          </div>
+
+          <div class="control-group bidder-controls">
+            <div class="label-row">
+              <span class="control-label">Private values</span>
+              <button class="text-button" id="resample-button" type="button">
+                <i data-lucide="dices"></i>
+                Resample
+              </button>
+            </div>
+            <div id="value-controls"></div>
+          </div>
+        </aside>
+
+        <article class="auction-stage">
+          <header class="stage-header">
+            <div>
+              <p class="kicker" id="format-kicker">Sealed bids</p>
+              <h2 id="format-title">First-price auction</h2>
+              <p id="format-description">
+                Highest bid wins and pays its own bid.
+              </p>
+            </div>
+            <button class="primary-button" id="run-button" type="button">
+              <i data-lucide="play"></i>
+              Run auction
+            </button>
+          </header>
+
+          <div class="metric-strip" aria-live="polite">
+            <div>
+              <span>Winner</span>
+              <strong id="winner-metric">Bidder A</strong>
+            </div>
+            <div>
+              <span>Price paid</span>
+              <strong id="price-metric">$65</strong>
+            </div>
+            <div>
+              <span>Winner surplus</span>
+              <strong id="surplus-metric">$19</strong>
+            </div>
+            <div>
+              <span>Efficiency</span>
+              <strong id="efficiency-metric">100%</strong>
+            </div>
+          </div>
+
+          <div class="auction-visual">
+            <div class="price-scale" aria-hidden="true">
+              <span>$0</span><span>$25</span><span>$50</span><span>$75</span
+              ><span>$100</span>
+            </div>
+            <div class="bidder-lanes" id="bidder-lanes"></div>
+            <div class="reserve-line" id="reserve-line">
+              <span>Reserve</span>
+            </div>
+            <div class="clock-marker" id="clock-marker" aria-hidden="true">
+              <span id="clock-label">$100</span>
+            </div>
+          </div>
+
+          <div class="outcome-line" id="outcome-line">
+            <i data-lucide="trophy"></i>
+            <p id="outcome-copy"></p>
+          </div>
+
+          <section class="strategy-section" aria-labelledby="strategy-heading">
+            <div class="section-heading-row">
+              <div>
+                <p class="kicker">Equilibrium strategy</p>
+                <h3 id="strategy-heading">Why the bid sits below value</h3>
+              </div>
+              <div class="legend" aria-label="Chart legend">
+                <span><i class="legend-line value"></i> Value</span>
+                <span><i class="legend-line bid"></i> Rational bid</span>
+              </div>
+            </div>
+            <div
+              class="strategy-chart"
+              id="strategy-chart"
+              role="img"
+              aria-label="Equilibrium bid as a function of bidder value"
+            ></div>
+          </section>
+        </article>
+
+        <aside class="math-panel">
+          <div>
+            <p class="kicker">Plain-English math</p>
+            <h2 id="math-title">Balance margin against winning</h2>
+            <p id="math-copy">
+              A lower bid earns more if you win, but reduces the chance that
+              you win. Equilibrium balances both forces.
+            </p>
+          </div>
+          <div class="formula-box">
+            <span>Symmetric equilibrium</span>
+            <code id="formula-code">b(v) = (n - 1) / n x v</code>
+            <small id="formula-note">Uniform values, no reserve price</small>
+          </div>
+          <div class="worked-example">
+            <span>For the current winner</span>
+            <div>
+              <strong id="worked-value">$84 value</strong>
+              <i data-lucide="arrow-right"></i>
+              <strong id="worked-bid">$65 bid</strong>
+            </div>
+            <p id="worked-copy">
+              The $19 gap is the profit if this bidder wins.
+            </p>
+          </div>
+          <div class="equivalence-note">
+            <i data-lucide="equal"></i>
+            <p id="equivalence-copy">
+              A Dutch auction creates the same strategic problem: choose one
+              price at which to stop the clock.
+            </p>
+          </div>
+        </aside>
+      </section>
+
+      <section class="compare-band" id="compare">
+        <div class="section-intro">
+          <div>
+            <p class="kicker">The central result</p>
+            <h2>Revenue equivalence, made visible</h2>
+          </div>
+          <p>
+            Under the benchmark assumptions, all four standard formats give
+            the seller the same expected revenue. They change how bidders
+            act, not the average amount collected.
+          </p>
+        </div>
+
+        <div class="comparison-layout">
+          <div class="revenue-chart" id="revenue-chart"></div>
+          <div class="equation-stack">
+            <div>
+              <span>Uniform values, no reserve</span>
+              <code>E[revenue] = E[second-highest value]</code>
+            </div>
+            <div class="large-equation">
+              <code id="revenue-equation">$60.00</code>
+              <span id="revenue-equation-note">with 4 bidders on $0-$100</span>
+            </div>
+            <p id="revenue-detail">
+              More bidders push the second-highest value upward, so
+              competition usually matters more than format.
+            </p>
+          </div>
+        </div>
+
+        <div class="assumption-row">
+          <span><i data-lucide="check"></i> Risk-neutral bidders</span>
+          <span><i data-lucide="check"></i> Independent private values</span>
+          <span><i data-lucide="check"></i> Same value distribution</span>
+          <span><i data-lucide="check"></i> Highest value wins</span>
+        </div>
+      </section>
+
+      <section class="common-value-band" id="common-value">
+        <div class="section-intro light">
+          <div>
+            <p class="kicker">When the assumptions change</p>
+            <h2>The winner's curse</h2>
+          </div>
+          <p>
+            For a shared but uncertain value, winning means every rival saw
+            a lower signal. The highest estimate is systematically
+            optimistic.
+          </p>
+        </div>
+
+        <div class="curse-layout">
+          <div class="curse-controls">
+            <div class="control-group">
+              <div class="label-row">
+                <label for="common-value-slider">True shared value</label>
+                <output id="common-value-output">$60</output>
+              </div>
+              <input
+                id="common-value-slider"
+                type="range"
+                min="20"
+                max="90"
+                step="5"
+                value="60"
+              />
+            </div>
+            <div class="control-group">
+              <div class="label-row">
+                <label for="noise-slider">Signal uncertainty</label>
+                <output id="noise-output">+/- $25</output>
+              </div>
+              <input
+                id="noise-slider"
+                type="range"
+                min="5"
+                max="40"
+                step="5"
+                value="25"
+              />
+            </div>
+            <button class="secondary-button" id="signals-button" type="button">
+              <i data-lucide="radio-tower"></i>
+              Draw private signals
+            </button>
+          </div>
+
+          <div class="signal-plot">
+            <div class="signal-axis" aria-hidden="true">
+              <span>$0</span><span>$25</span><span>$50</span><span>$75</span
+              ><span>$100</span>
+            </div>
+            <div id="signal-lanes"></div>
+            <div class="true-value-line" id="true-value-line">
+              <span>True value</span>
+            </div>
+          </div>
+
+          <div class="curse-result" aria-live="polite">
+            <span class="result-label">Naive winning bid</span>
+            <strong id="naive-bid">$82</strong>
+            <div class="loss-row">
+              <span>Winner's profit</span>
+              <strong id="curse-profit">-$22</strong>
+            </div>
+            <p id="curse-explanation">
+              The winner paid from the most optimistic signal, not from the
+              shared value.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="concept-band">
+        <div class="section-intro">
+          <div>
+            <p class="kicker">A compact mental model</p>
+            <h2>Four rules, two strategic families</h2>
+          </div>
+        </div>
+        <div class="concept-grid">
+          <article>
+            <i data-lucide="eye-off"></i>
+            <span>First-price + Dutch</span>
+            <h3>Choose your stopping price</h3>
+            <p>
+              You pay the number you choose, so rational bidders shade below
+              value.
+            </p>
+          </article>
+          <article>
+            <i data-lucide="eye"></i>
+            <span>Second-price + English</span>
+            <h3>Reveal your true limit</h3>
+            <p>
+              The runner-up sets the price, so bidding your value is the
+              robust strategy.
+            </p>
+          </article>
+          <article>
+            <i data-lucide="users"></i>
+            <span>Competition</span>
+            <h3>The second bidder matters</h3>
+            <p>
+              Expected revenue tracks the second-highest value, not the
+              winner's value.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="sources-band">
+        <p>
+          Based on the benchmark models of Vickrey (1961), Myerson (1981),
+          Riley and Samuelson (1981), and Milgrom and Weber (1982).
+        </p>
+        <a
+          href="https://web.stanford.edu/~jdlevin/Econ%20286/Auctions.pdf"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Jonathan Levin's auction theory notes
+          <i data-lucide="external-link"></i>
+        </a>
+      </section>
+    </main>
+
+    <footer>
+      <span>Auction Lab</span>
+      <span>Built for learning, not bidding advice.</span>
+    </footer>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
